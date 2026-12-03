@@ -249,7 +249,14 @@ func (m *SystemMonitor) scanProcesses() {
 	m.mu.Unlock()
 
 	// Analyze newly discovered processes outside lock
+	myPID := uint32(os.Getpid())
 	for _, p := range newProcs {
+		if p.PID == myPID || p.PPID == myPID || m.isAntigravityDescendant(p.PPID) {
+			m.mu.Lock()
+			p.Trusted = true
+			m.mu.Unlock()
+			continue
+		}
 		lowerName := strings.ToLower(p.Name)
 		// Only fetch command line for newly spawned LOLBins/shells after initial baseline
 		if m.initialized && lolbinNames[lowerName] {
@@ -441,6 +448,26 @@ func (m *SystemMonitor) scanPersistence(baseline bool) {
 		}
 	}
 	m.persistence = current
+}
+
+func (m *SystemMonitor) isAntigravityDescendant(ppid uint32) bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	cur := ppid
+	for depth := 0; depth < 4 && cur > 4; depth++ {
+		parent, ok := m.processes[cur]
+		if !ok {
+			return false
+		}
+		ln := strings.ToLower(parent.Name)
+		lp := strings.ToLower(parent.ExePath)
+		if ln == "antigravity.exe" || ln == "language_server_windows_x64.exe" ||
+			strings.Contains(lp, `\programs\antigravity\`) || strings.Contains(lp, `\.gemini\antigravity\`) {
+			return true
+		}
+		cur = parent.PPID
+	}
+	return false
 }
 
 func (m *SystemMonitor) shouldAlert(key string, cooldown time.Duration) bool {

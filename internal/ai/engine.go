@@ -75,19 +75,59 @@ var suspiciousPorts = map[uint16]string{
 	5555:  "Puerto ADB / posible acceso remoto expuesto",
 }
 
+var devTrustedPathFragments = []string{
+	`\appdata\local\programs\antigravity\`,
+	`\.gemini\antigravity\`,
+	`\program files\go\`,
+	`\program files\nodejs\`,
+	`\program files\git\`,
+	`\program files\android\`,
+	`\go-build`,
+}
+
+var devTrustedNames = map[string]bool{
+	"sentinella.exe":               true,
+	"antigravity.exe":              true,
+	"language_server_windows_x64.exe": true,
+	"go.exe":                       true,
+	"gofmt.exe":                    true,
+	"git.exe":                      true,
+	"gh.exe":                       true,
+	"adb.exe":                      true,
+}
+
 // AnalyzeProcess runs fast local heuristics (Tier 1 & 2, ~0ms) on a process.
 func AnalyzeProcess(p *models.ProcessInfo) (int, []string) {
+	myPID := uint32(os.Getpid())
+	if p.PID == myPID || p.PPID == myPID {
+		p.Trusted = true
+		return 0, nil
+	}
+
 	if config.IsTrustedProcess(p.Name) || (p.ExePath != "" && config.IsTrustedProcess(p.ExePath)) {
 		p.Trusted = true
 		return 0, nil
 	}
 
-	score := 0
-	var reasons []string
-
 	lowerName := strings.ToLower(p.Name)
 	lowerPath := strings.ToLower(p.ExePath)
 	lowerCmd := strings.ToLower(p.CommandLine)
+
+	// Automatically trust Antigravity IDE, its agents/workspace, Sentinella itself, and standard dev toolchains
+	if devTrustedNames[lowerName] {
+		p.Trusted = true
+		return 0, nil
+	}
+	for _, frag := range devTrustedPathFragments {
+		if (lowerPath != "" && strings.Contains(lowerPath, frag)) ||
+			(lowerCmd != "" && strings.Contains(lowerCmd, `\.gemini\antigravity\`)) {
+			p.Trusted = true
+			return 0, nil
+		}
+	}
+
+	score := 0
+	var reasons []string
 
 	// 1. Check known offensive/recon tools (exact match for .exe names to avoid false positives like *Sync.exe matching nc.exe)
 	for tool, desc := range offensiveTools {
