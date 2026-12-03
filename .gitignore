@@ -1,0 +1,5 @@
+# Binario compilado y datos locales privados (API keys, cuarentena, MACs conocidas)
+sentinella.exe
+*.exe~
+data/
+*.log

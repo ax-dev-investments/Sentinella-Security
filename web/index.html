@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinella Security — Centro de Control</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel2: #162036;
+    --border: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+  aside {
+    width: 245px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .brand-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid; place-items: center; font-size: 20px; font-weight: bold;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  }
+  .brand h1 { font-size: 16px; letter-spacing: .3px; }
+  .brand small { color: var(--muted); font-size: 11px; display: block; }
+  .nav-btn {
+    background: transparent; border: none; color: var(--muted);
+    text-align: left; padding: 11px 13px; border-radius: 9px;
+    cursor: pointer; font-size: 14px; display: flex; align-items: center;
+    justify-content: space-between; transition: .15s;
+  }
+  .nav-btn:hover { background: var(--panel2); color: var(--text); }
+  .nav-btn.active { background: rgba(56, 189, 248, 0.14); color: var(--accent); font-weight: 600; }
+  .badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 99px;
+    background: var(--panel2); color: var(--text); font-weight: 600;
+  }
+  .badge.danger { background: rgba(239, 68, 68, .2); color: #fca5a5; }
+  .agent-foot {
+    margin-top: auto; padding: 12px; background: var(--panel2);
+    border-radius: 10px; font-size: 12px; color: var(--muted); line-height: 1.6;
+  }
+  main { flex: 1; padding: 24px 28px; overflow-y: auto; max-width: 1440px; }
+  header.topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 22px; flex-wrap: wrap; gap: 12px;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 99px; font-weight: 600; font-size: 13px;
+  }
+  .status-PROTECTED { background: rgba(16, 185, 129, .15); color: #34d399; border: 1px solid rgba(16,185,129,.3); }
+  .status-WARNING { background: rgba(245, 158, 11, .15); color: #fbbf24; border: 1px solid rgba(245,158,11,.3); }
+  .status-DANGER { background: rgba(239, 68, 68, .18); color: #f87171; border: 1px solid rgba(239,68,68,.4); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat-value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  h2 { font-size: 18px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  input[type="text"], input[type="password"], select, textarea {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: 8px; font-size: 13px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  button.btn {
+    background: var(--accent); color: #04101d; border: none;
+    padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px;
+    cursor: pointer; transition: .15s;
+  }
+  button.btn:hover { filter: brightness(1.1); }
+  button.btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+  button.btn-ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
+  button.btn-danger { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+  button.btn-ai { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.4); }
+  button.btn-ok { background: rgba(16,185,129,.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,.35); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .sev-CRITICAL { background: rgba(239,68,68,.25); color: #fca5a5; }
+  .sev-HIGH { background: rgba(239,68,68,.18); color: #f87171; }
+  .sev-MEDIUM { background: rgba(245,158,11,.2); color: #fcd34d; }
+  .sev-LOW { background: rgba(56,189,248,.18); color: #7dd3fc; }
+  .sev-INFO { background: rgba(16,185,129,.16); color: #6ee7b7; }
+  .port-tag { display: inline-block; padding: 2px 6px; margin: 2px 3px 2px 0; border-radius: 5px; font-size: 11px; background: var(--panel2); border: 1px solid var(--border); }
+  .port-risky { border-color: rgba(239,68,68,.5); color: #fca5a5; background: rgba(239,68,68,.12); }
+  .alert-card {
+    background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .alert-card.HIGH, .alert-card.CRITICAL { border-left-color: var(--red); }
+  .alert-card.MEDIUM { border-left-color: var(--yellow); }
+  .alert-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ai-box {
+    margin-top: 10px; padding: 12px; border-radius: 8px;
+    background: rgba(168,85,247,.08); border: 1px solid rgba(168,85,247,.25);
+    white-space: pre-wrap; font-size: 13px; line-height: 1.5;
+  }
+  .mono { font-family: Consolas, 'Cascadia Code', monospace; font-size: 12px; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--panel2);
+    border: 1px solid var(--accent); color: var(--text); padding: 12px 18px;
+    border-radius: 10px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    display: none; z-index: 999;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    display: none; place-items: center; z-index: 1000; padding: 20px;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 640px; width: 100%; padding: 22px; max-height: 85vh; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <div class="brand-icon">🛡️</div>
+    <div>
+      <h1>Sentinella</h1>
+      <small>AI Security &amp; IoT Radar</small>
+    </div>
+  </div>
+  <button class="nav-btn active" onclick="showTab('overview', this)"><span>📊 Resumen</span></button>
+  <button class="nav-btn" onclick="showTab('alerts', this)"><span>🚨 Alertas en Vivo</span><span class="badge" id="navAlertBadge">0</span></button>
+  <button class="nav-btn" onclick="showTab('soc', this)"><span>🤖 Consejo SOC</span><span class="badge" id="navSocBadge">0</span></button>
+  <button class="nav-btn" onclick="showTab('network', this)"><span>📡 Red Local e IoT</span><span class="badge" id="navDevBadge">0</span></button>
+  <button class="nav-btn" onclick="showTab('wifi', this)"><span>📶 Radar WiFi</span><span class="badge" id="navWifiBadge">0</span></button>
+  <button class="nav-btn" onclick="showTab('shields', this)"><span>🛡️ Escudos y Privacidad</span></button>
+  <button class="nav-btn" onclick="showTab('system', this)"><span>⚙️ Procesos y Red PC</span></button>
+  <button class="nav-btn" onclick="showTab('defense', this)"><span>🔒 Cuarentena y Firewall</span></button>
+  <button class="nav-btn" onclick="showTab('settings', this)"><span>🧠 Inteligencia Artificial</span></button>
+
+  <div class="agent-foot" id="agentFoot">
+    Cargando telemetría...
+  </div>
+</aside>
+
+<main>
+  <header class="topbar">
+    <div>
+      <h2 style="margin:0" id="pageTitle">Resumen de Seguridad</h2>
+      <small style="color:var(--muted)" id="hostSub">Equipo local • Monitoreo activo 24/7</small>
+    </div>
+    <div class="status-pill status-PROTECTED" id="statusPill">
+      <span class="dot"></span>
+      <span id="statusText">SISTEMA PROTEGIDO</span>
+    </div>
+  </header>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="section active">
+    <div class="grid-4">
+      <div class="card">
+        <div class="stat-label">Alertas Activas</div>
+        <div class="stat-value" id="stAlerts">0</div>
+        <div class="stat-sub">Detección heurística + IA</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Dispositivos en Red</div>
+        <div class="stat-value" id="stDevices">0</div>
+        <div class="stat-sub" id="stLastScan">Escaneando LAN...</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Procesos Vigilados</div>
+        <div class="stat-value" id="stProcs">0</div>
+        <div class="stat-sub" id="stConns">0 conexiones TCP</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Consumo Sentinella</div>
+        <div class="stat-value" id="stMem">0 MB</div>
+        <div class="stat-sub" id="stAI">Motor: Heurística Local</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">🚨 Últimas Alertas</h2>
+        <button class="btn btn-sm btn-ghost" onclick="showTab('alerts', document.querySelectorAll('.nav-btn')[1])">Ver todas</button>
+      </div>
+      <div id="overviewAlerts">Sin alertas activas. Tu sistema está limpio.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0">📡 Dispositivos Recientes en tu Router</h2>
+        <button class="btn btn-sm" onclick="triggerScan()">Escanear Red Ahora</button>
+      </div>
+      <div id="overviewDevices" style="color:var(--muted);font-size:13px">Cargando dispositivos...</div>
+    </div>
+  </section>
+
+  <!-- ALERTS -->
+  <section id="tab-alerts" class="section">
+    <div class="toolbar">
+      <button class="btn btn-sm btn-ghost" onclick="refreshAll()">Actualizar</button>
+    </div>
+    <div id="alertsList"></div>
+  </section>
+
+  <!-- SOC AGENT COUNCIL -->
+  <section id="tab-soc" class="section">
+    <div class="grid-4">
+      <div class="card">
+        <div class="stat-label">En Seguimiento</div>
+        <div class="stat-value" style="color:var(--accent)" id="socInv">0</div>
+        <div class="stat-sub">Agentes observando ahora</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Escalados (Amenazas)</div>
+        <div class="stat-value" style="color:var(--red)" id="socEsc">0</div>
+        <div class="stat-sub">Confirmados por consenso</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Descartados (Ruido)</div>
+        <div class="stat-value" style="color:var(--green)" id="socDis">0</div>
+        <div class="stat-sub">Falsos positivos filtrados</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Total Investigados</div>
+        <div class="stat-value" id="socTot">0</div>
+        <div class="stat-sub">Investigador + Rastreador + Escéptico</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-sm btn-ghost" onclick="setSOCFilter('ALL')">Todos</button>
+      <button class="btn btn-sm btn-ghost" onclick="setSOCFilter('INVESTIGATING')">👁️ En Seguimiento</button>
+      <button class="btn btn-sm btn-danger" onclick="setSOCFilter('ESCALATED')">🚨 Escalados</button>
+      <button class="btn btn-sm btn-ok" onclick="setSOCFilter('DISMISSED')">✅ Descartados</button>
+    </div>
+
+    <div id="socCasesList"></div>
+  </section>
+
+  <!-- NETWORK & IOT -->
+  <section id="tab-network" class="section">
+    <div class="toolbar">
+      <button class="btn" id="btnScanNow" onclick="triggerScan()">📡 Escanear Red Local e IoT</button>
+      <span id="scanStateText" style="font-size:13px;color:var(--muted)"></span>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Estado</th>
+            <th>IP / Hostname</th>
+            <th>MAC / Fabricante</th>
+            <th>Tipo / Propietario</th>
+            <th>Puertos Abiertos y Riesgo</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="devicesTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WIFI RADAR & WIRELESS DEFENSE -->
+  <section id="tab-wifi" class="section">
+    <div id="wifiPermBanner" class="alert-card MEDIUM" style="display:none;margin-bottom:16px">
+      <strong>⚠️ Permiso requerido en Windows 11 para listar redes WiFi cercanas</strong>
+      <div id="wifiPermText" style="font-size:13px;color:var(--muted);margin-top:4px"></div>
+      <div class="alert-actions">
+        <button class="btn btn-sm" onclick="openLocationSettings()">📍 Abrir Configuración de Ubicación de Windows</button>
+        <button class="btn btn-sm btn-ghost" onclick="triggerWiFiScan()">Reintentar Escaneo</button>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="card">
+        <div class="stat-label">WiFi Conectado</div>
+        <div class="stat-value" style="font-size:20px" id="wifiSSID">—</div>
+        <div class="stat-sub mono" id="wifiBSSID">BSSID: —</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Señal y Canal</div>
+        <div class="stat-value" style="font-size:22px" id="wifiSignal">—</div>
+        <div class="stat-sub" id="wifiAuth">Seguridad: —</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Escudo Anti-MITM (ARP)</div>
+        <div class="stat-value" style="font-size:20px" id="wifiARP">SEGURO</div>
+        <div class="stat-sub" id="wifiARPMsg">Verificando router...</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Desconexiones (Deauth)</div>
+        <div class="stat-value" id="wifiDeauth">0</div>
+        <div class="stat-sub">En los últimos 90 seg</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn" id="btnWiFiScan" onclick="triggerWiFiScan()">📶 Escanear Redes WiFi Cercanas</button>
+      <span id="wifiScanState" style="font-size:13px;color:var(--muted)"></span>
+    </div>
+
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>SSID (Red)</th>
+            <th>BSSID (MAC) / Fabricante</th>
+            <th>Señal / Canal</th>
+            <th>Seguridad</th>
+            <th>Diagnóstico</th>
+            <th>IA</th>
+          </tr>
+        </thead>
+        <tbody id="wifiTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SHIELDS, PRIVACY & INTEGRITY -->
+  <section id="tab-shields" class="section">
+    <div class="grid-4">
+      <div class="card">
+        <div class="stat-label">Anti-Ransomware</div>
+        <div class="stat-value" style="font-size:20px" id="shRansom">ACTIVO</div>
+        <div class="stat-sub" id="shRansomSub">Carpetas trampa protegidas</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Cámara / Micrófono</div>
+        <div class="stat-value" style="font-size:20px" id="shPrivacy">EN REPOSO</div>
+        <div class="stat-sub" id="shPrivacySub">Sin accesos activos</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Guardia USB</div>
+        <div class="stat-value" style="font-size:20px" id="shUSB">0 USB</div>
+        <div class="stat-sub">Escaneo automático al conectar</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Windows Defender</div>
+        <div class="stat-value" style="font-size:20px" id="shDefender">—</div>
+        <div class="stat-sub" id="shDefenderSub">Verificando...</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">🛡️ Escudo Anti-Ransomware (Carpetas Trampa)</h2>
+        <button class="btn btn-sm btn-ghost" onclick="resetCanaries()">Restaurar Archivos Trampa</button>
+      </div>
+      <div id="canariesList" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>📷 Privacidad en Tiempo Real (Cámara, Micrófono y Portapapeles)</h2>
+      <div id="privacyDetails" style="font-size:13px;line-height:1.8">Cargando...</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>🔌 Dispositivos USB Conectados</h2>
+      <div id="usbList" style="font-size:13px;color:var(--muted)">Sin unidades USB extraíbles conectadas.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">🔍 Auditor de Integridad (Archivo hosts, Tareas e Inicio)</h2>
+        <div style="display:flex;gap:10px;align-items:center">
+          <label style="font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="chkAutoStart" onchange="toggleAutoStart(this.checked)"> Iniciar con Windows
+          </label>
+          <button class="btn btn-sm" onclick="runIntegrityAudit()">Auditar Ahora</button>
+        </div>
+      </div>
+      <div id="hostsList" style="margin-bottom:14px;font-size:13px"></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Tarea Programada (No-Microsoft)</th><th>Comando</th><th>Riesgo</th></tr></thead>
+          <tbody id="tasksTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEM PROCESSES & CONNECTIONS -->
+  <section id="tab-system" class="section">
+    <div class="toolbar">
+      <input type="text" id="procSearch" placeholder="Buscar proceso, PID o ruta..." oninput="renderProcesses()" style="min-width:260px">
+      <button class="btn btn-sm btn-ghost" onclick="loadSystemData()">Refrescar</button>
+    </div>
+    <div class="card" style="margin-bottom:18px;overflow-x:auto">
+      <h2>⚙️ Procesos Activos</h2>
+      <table>
+        <thead>
+          <tr><th>PID</th><th>Proceso</th><th>Usuario / Ruta</th><th>Riesgo</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="procTable"></tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-bottom:18px;overflow-x:auto">
+      <h2>🌐 Conexiones TCP Activas</h2>
+      <table>
+        <thead>
+          <tr><th>Proceso (PID)</th><th>Local</th><th>Remoto</th><th>Estado</th><th>Acción</th></tr>
+        </thead>
+        <tbody id="connTable"></tbody>
+      </table>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <h2>🚀 Persistencia (Inicio de Windows)</h2>
+      <table>
+        <thead>
+          <tr><th>Ubicación</th><th>Nombre</th><th>Comando</th><th>Riesgo</th></tr>
+        </thead>
+        <tbody id="persTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- QUARANTINE & FIREWALL -->
+  <section id="tab-defense" class="section">
+    <div class="card" style="margin-bottom:18px">
+      <h2>🔒 Archivos en Cuarentena</h2>
+      <table>
+        <thead><tr><th>Fecha</th><th>Ruta Original</th><th>Motivo</th><th>Acción</th></tr></thead>
+        <tbody id="quarantineTable"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>🧱 IPs Bloqueadas en Firewall de Windows</h2>
+      <div class="toolbar" style="margin-top:10px">
+        <input type="text" id="manualBlockIP" placeholder="Ej: 185.220.101.1">
+        <button class="btn btn-sm btn-danger" onclick="blockManualIP()">Bloquear IP</button>
+      </div>
+      <div id="blockedIPsList"></div>
+    </div>
+  </section>
+
+  <!-- AI SETTINGS -->
+  <section id="tab-settings" class="section">
+    <div class="card" style="margin-bottom:18px;max-width:680px">
+      <h2>🧠 Configuración del Motor de IA</h2>
+      <div style="display:grid;gap:12px">
+        <label>Proveedor de IA bajo demanda:
+          <select id="cfgProvider" style="width:100%;margin-top:5px">
+            <option value="heuristic">Heurística Local Sentinella (0% nube, instantáneo)</option>
+            <option value="gemini">Google Gemini API (Recomendado para análisis profundo)</option>
+            <option value="ollama">Ollama Local (100% privado en tu PC)</option>
+          </select>
+        </label>
+        <label>Gemini API Key (opcional):
+          <input type="password" id="cfgGeminiKey" placeholder="AIza..." style="width:100%;margin-top:5px">
+        </label>
+        <label>Modelo Gemini:
+          <input type="text" id="cfgGeminiModel" placeholder="gemini-2.5-flash" style="width:100%;margin-top:5px">
+        </label>
+        <label>Ollama URL / Modelo:
+          <div style="display:flex;gap:8px;margin-top:5px">
+            <input type="text" id="cfgOllamaURL" placeholder="http://localhost:11434" style="flex:1">
+            <input type="text" id="cfgOllamaModel" placeholder="llama3.2" style="width:180px">
+          </div>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="cfgToast" checked> Activar notificaciones nativas de Windows
+        </label>
+        <div>
+          <button class="btn" onclick="saveConfig()">Guardar Configuración</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:680px">
+      <h2>💬 Consultar a Sentinella AI</h2>
+      <textarea id="aiCustomInput" rows="3" style="width:100%" placeholder="Pega un comando sospechoso, nombre de proceso o IP para analizarlo..."></textarea>
+      <div style="margin-top:10px">
+        <button class="btn btn-ai" onclick="runCustomAI()">Analizar con IA</button>
+      </div>
+      <div id="aiCustomResult" class="ai-box" style="display:none"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="aiModal" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0">🧠 Análisis Sentinella AI</h2>
+      <button class="btn btn-sm btn-ghost" onclick="document.getElementById('aiModal').style.display='none'">Cerrar</button>
+    </div>
+    <small id="aiModalEngine" style="color:var(--purple)"></small>
+    <div id="aiModalBody" class="ai-box">Analizando...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let cachedProcs = [];
+let cachedConfig = {};
+let socFilter = 'ALL';
+let lastSocData = null;
+
+function setSOCFilter(f) {
+  socFilter = f;
+  if (lastSocData) renderSOC(lastSocData);
+}
+
+function renderSOC(data) {
+  lastSocData = data;
+  const st = data.stats || {};
+  document.getElementById('socInv').textContent = st.investigating || 0;
+  document.getElementById('socEsc').textContent = st.escalated || 0;
+  document.getElementById('socDis').textContent = st.dismissed || 0;
+  document.getElementById('socTot').textContent = st.total_cases || 0;
+  document.getElementById('navSocBadge').textContent = st.total_cases || 0;
+
+  let cases = data.cases || [];
+  if (socFilter !== 'ALL') cases = cases.filter(c => c.status === socFilter);
+
+  const el = document.getElementById('socCasesList');
+  if (cases.length === 0) {
+    el.innerHTML = '<div class="card" style="color:var(--muted)">Sin casos en esta categoría. El Consejo de Agentes está vigilando silenciosamente.</div>';
+    return;
+  }
+
+  const badgeMap = {
+    INVESTIGATING: '<span class="pill sev-LOW">👁️ EN SEGUIMIENTO</span>',
+    ESCALATED: '<span class="pill sev-CRITICAL">🚨 ESCALADO</span>',
+    DISMISSED: '<span class="pill sev-INFO">✅ DESCARTADO</span>'
+  };
+
+  el.innerHTML = cases.map(c => {
+    const a = c.alert || {};
+    const votesHTML = (c.votes || []).map(v => {
+      const vc = v.verdict === 'THREAT' ? 'sev-HIGH' : v.verdict === 'BENIGN' ? 'sev-INFO' : 'sev-MEDIUM';
+      return `<div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <b>${esc(v.agent)}</b>
+          <span class="pill ${vc}">${v.verdict} (${v.confidence}%)</span>
+        </div>
+        <div style="color:var(--muted)">${esc(v.summary)}</div>
+      </div>`;
+    }).join('');
+    const tlHTML = (c.timeline || []).map(t => `<div class="mono" style="color:var(--muted);font-size:11px;margin-top:2px">${esc(t)}</div>`).join('');
+
+    return `
+      <div class="alert-card ${c.status==='ESCALATED'?'HIGH':c.status==='INVESTIGATING'?'MEDIUM':''}">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div>
+            ${badgeMap[c.status] || c.status}
+            <span class="pill" style="background:var(--panel2);margin-left:6px">Score Final: ${c.final_score}/100</span>
+            <span class="pill" style="background:var(--panel2);margin-left:6px">Ocurrencias: ${c.occurrences}</span>
+            <strong style="margin-left:8px">${esc(a.title)}</strong>
+          </div>
+          <small style="color:var(--muted)">${new Date(c.updated_at).toLocaleTimeString()}</small>
+        </div>
+        <div style="margin-top:6px;font-size:13px;color:var(--text)">${esc(c.consensus_reason || 'Investigando evidencia y comportamiento...')}</div>
+        ${a.exe_path ? `<div class="mono" style="margin-top:4px;color:#93c5fd">Archivo: ${esc(a.exe_path)}</div>` : ''}
+        ${c.digital_signature ? `<div style="margin-top:3px;font-size:12px;color:var(--green)">🔏 Firma Digital: ${esc(c.digital_signature)}</div>` : ''}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px">${votesHTML}</div>
+        <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--accent)">Ver línea de tiempo (${(c.timeline||[]).length} pasos)</summary>${tlHTML}</details>
+      </div>
+    `;
+  }).join('');
+}
+
+function notify(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3200);
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const titles = {
+    overview: 'Resumen de Seguridad',
+    alerts: 'Alertas en Tiempo Real',
+    soc: 'Consejo de Agentes SOC (Seguimiento y Consenso)',
+    network: 'Escáner de Red Local e IoT',
+    wifi: 'Radar WiFi y Defensa Inalámbrica',
+    shields: 'Escudos, Privacidad e Integridad',
+    system: 'Procesos, Conexiones y Persistencia',
+    defense: 'Cuarentena y Firewall',
+    settings: 'Configuración de Inteligencia Artificial'
+  };
+  document.getElementById('pageTitle').textContent = titles[name] || 'Sentinella';
+  if (name === 'shields') loadShieldsData();
+  if (name === 'system') loadSystemData();
+  if (name === 'defense') loadDefenseData();
+  if (name === 'settings') loadConfig();
+}
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || 'Error');
+  return d;
+}
+
+async function refreshAll() {
+  try {
+    const [st, alerts, net, wf, socData] = await Promise.all([
+      api('/api/status'),
+      api('/api/alerts'),
+      api('/api/network/devices'),
+      api('/api/wifi/status'),
+      api('/api/soc/cases')
+    ]);
+    renderStatus(st);
+    renderAlerts(alerts);
+    renderNetwork(net);
+    renderWiFi(wf);
+    renderSOC(socData);
+  } catch (e) {
+    const pill = document.getElementById('statusPill');
+    pill.className = 'status-pill status-DANGER';
+    document.getElementById('statusText').textContent = 'MOTOR DESCONECTADO';
+  }
+}
+
+function renderStatus(st) {
+  document.getElementById('hostSub').textContent = `${st.hostname} • Usuario: ${st.current_user} • Vigilancia activa`;
+  document.getElementById('stAlerts').textContent = st.active_alerts;
+  document.getElementById('stDevices').textContent = st.network_devices;
+  document.getElementById('stProcs').textContent = st.total_processes;
+  document.getElementById('stConns').textContent = `${st.active_connections} conexiones TCP`;
+  document.getElementById('stMem').textContent = `${st.agent_memory_mb.toFixed(1)} MB`;
+  document.getElementById('stAI').textContent = `Motor IA: ${st.ai_provider}`;
+  document.getElementById('navAlertBadge').textContent = st.active_alerts;
+  document.getElementById('navAlertBadge').className = 'badge' + (st.active_alerts > 0 ? ' danger' : '');
+  document.getElementById('navDevBadge').textContent = st.network_devices;
+
+  const pill = document.getElementById('statusPill');
+  pill.className = 'status-pill status-' + st.security_status;
+  const labels = { PROTECTED: 'SISTEMA PROTEGIDO', WARNING: 'ADVERTENCIA ACTIVA', DANGER: 'AMENAZA DETECTADA' };
+  document.getElementById('statusText').textContent = labels[st.security_status] || st.security_status;
+
+  const mins = Math.floor(st.uptime_seconds / 60);
+  document.getElementById('agentFoot').innerHTML = `
+    <div>⚡ RAM Agente: <b>${st.agent_memory_mb.toFixed(1)} MB</b></div>
+    <div>🧵 Hilos Go: <b>${st.goroutines}</b></div>
+    <div>⏱️ Activo: <b>${mins} min</b></div>
+  `;
+}
+
+function renderAlerts(alerts) {
+  const active = alerts.filter(a => !a.resolved);
+  const ov = document.getElementById('overviewAlerts');
+  if (active.length === 0) {
+    ov.innerHTML = '<div style="color:var(--green);font-size:13px">✅ Sin amenazas activas. El sistema opera con normalidad.</div>';
+  } else {
+    ov.innerHTML = active.slice(0, 3).map(alertCardHTML).join('');
+  }
+  const full = document.getElementById('alertsList');
+  if (alerts.length === 0) {
+    full.innerHTML = '<div class="card" style="color:var(--muted)">No se han registrado alertas todavía.</div>';
+  } else {
+    full.innerHTML = alerts.map(alertCardHTML).join('');
+  }
+}
+
+function alertCardHTML(a) {
+  const ts = new Date(a.timestamp).toLocaleTimeString();
+  return `
+    <div class="alert-card ${a.severity}" style="${a.resolved ? 'opacity:.55' : ''}">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div>
+          <span class="pill sev-${a.severity}">${a.severity} (${a.score}/100)</span>
+          <span class="pill" style="background:var(--panel2);margin-left:6px">${a.category}</span>
+          <strong style="margin-left:8px">${esc(a.title)}</strong>
+        </div>
+        <small style="color:var(--muted)">${ts} ${a.resolved ? '• Resuelta ('+esc(a.action_taken)+')' : ''}</small>
+      </div>
+      <div style="margin-top:6px;font-size:13px;color:var(--muted)">${esc(a.description)}</div>
+      ${a.exe_path ? `<div class="mono" style="margin-top:4px;color:#93c5fd">Ruta: ${esc(a.exe_path)}</div>` : ''}
+      ${a.command_line ? `<div class="mono" style="margin-top:4px;color:#fcd34d">Cmd: ${esc(a.command_line)}</div>` : ''}
+      ${a.ai_analysis ? `<div class="ai-box">${esc(a.ai_analysis)}</div>` : ''}
+      ${!a.resolved ? `
+      <div class="alert-actions">
+        <button class="btn btn-sm btn-ai" onclick="analyzeAlert('${a.id}')">🧠 Analizar con IA</button>
+        ${a.pid ? `<button class="btn btn-sm btn-danger" onclick="killProc(${a.pid}, '${a.id}')">💀 Matar PID ${a.pid}</button>` : ''}
+        ${a.exe_path ? `<button class="btn btn-sm btn-danger" onclick="quarantineFile('${escJS(a.exe_path)}', '${escJS(a.title)}', '${a.id}')">🔒 Cuarentena</button>` : ''}
+        ${a.remote_ip ? `<button class="btn btn-sm btn-danger" onclick="blockIP('${a.remote_ip}', '${a.id}')">🧱 Bloquear ${a.remote_ip}</button>` : ''}
+        ${a.process_name ? `<button class="btn btn-sm btn-ok" onclick="trustProc('${escJS(a.process_name)}', '${a.id}')">✅ Confiar</button>` : ''}
+        <button class="btn btn-sm btn-ghost" onclick="resolveAlert('${a.id}', 'Descartada')">Descartar</button>
+      </div>` : ''}
+    </div>
+  `;
+}
+
+function renderNetwork(net) {
+  const st = document.getElementById('scanStateText');
+  const btn = document.getElementById('btnScanNow');
+  if (net.scanning) {
+    st.textContent = 'Escaneando subred y puertos...';
+    btn.disabled = true;
+  } else {
+    const t = net.last_scan && !net.last_scan.startsWith('0001') ? new Date(net.last_scan).toLocaleTimeString() : 'Pendiente';
+    st.textContent = `Último escaneo: ${t}`;
+    document.getElementById('stLastScan').textContent = `Último escaneo: ${t}`;
+    btn.disabled = false;
+  }
+
+  const devs = net.devices || [];
+  document.getElementById('overviewDevices').innerHTML = devs.length === 0
+    ? 'Escaneando tu router...'
+    : devs.slice(0, 6).map(d => `<span class="port-tag ${d.risk_level==='HIGH'?'port-risky':''}">${d.online?'🟢':'⚫'} <b>${esc(d.ip)}</b> ${esc(d.owner_label || d.device_type)} (${esc(d.vendor)})</span>`).join(' ');
+
+  const tb = document.getElementById('devicesTable');
+  tb.innerHTML = devs.map(d => {
+    const ports = (d.open_ports || []).map(p => `<span class="port-tag ${p.risky?'port-risky':''}" title="${esc(p.note)}">${p.port}/${p.service}</span>`).join('') || '<span style="color:var(--muted)">Sin puertos comunes</span>';
+    const notes = (d.risk_notes || []).map(n => `<div style="color:#fca5a5;font-size:11px;margin-top:3px">⚠️ ${esc(n)}</div>`).join('');
+    return `
+      <tr>
+        <td>${d.online ? '<span class="pill sev-INFO">Online</span>' : '<span class="pill" style="background:var(--panel2)">Offline</span>'}<div style="font-size:11px;color:var(--muted);margin-top:4px">${d.latency_ms} ms</div></td>
+        <td><div class="mono"><b>${esc(d.ip)}</b></div><div style="font-size:12px;color:var(--muted)">${esc(d.hostname)}</div></td>
+        <td><div class="mono">${esc(d.mac)}</div><div style="font-size:12px;color:var(--accent)">${esc(d.vendor)}</div></td>
+        <td>
+          <div><b>${esc(d.device_type)}</b> ${d.trusted ? '✅' : '<span class="pill sev-MEDIUM">Nuevo</span>'}</div>
+          <div style="margin-top:4px;display:flex;gap:5px">
+            <input type="text" id="owner-${d.mac.replace(/:/g,'')}" value="${esc(d.owner_label)}" placeholder="Asignar usuario/dueño..." style="padding:4px 7px;font-size:12px;width:155px">
+            <button class="btn btn-sm btn-ghost" onclick="saveDevice('${d.mac}', true)">Guardar</button>
+          </div>
+        </td>
+        <td>${ports}${notes}</td>
+        <td>
+          <button class="btn btn-sm btn-ai" onclick="analyzeDevice('${escJS(d.ip)}','${escJS(d.mac)}','${escJS(d.vendor)}','${escJS(d.device_type)}','${escJS((d.open_ports||[]).map(p=>p.port+'/'+p.service).join(', '))}')">🧠 IA</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function loadSystemData() {
+  try {
+    const [procs, conns, pers] = await Promise.all([
+      api('/api/processes'),
+      api('/api/connections'),
+      api('/api/persistence')
+    ]);
+    cachedProcs = procs.sort((a,b) => b.risk_score - a.risk_score);
+    renderProcesses();
+
+    const est = conns.filter(c => c.state === 'ESTABLISHED' || c.risk_score > 0).slice(0, 80);
+    document.getElementById('connTable').innerHTML = est.map(c => `
+      <tr>
+        <td><b>${esc(c.process_name)}</b> <span class="mono" style="color:var(--muted)">(${c.pid})</span></td>
+        <td class="mono">${c.local_ip}:${c.local_port}</td>
+        <td class="mono">${c.remote_ip}:${c.remote_port}</td>
+        <td><span class="pill ${c.risk_score>0?'sev-HIGH':'sev-INFO'}">${c.state}</span></td>
+        <td style="white-space:nowrap">${c.remote_ip !== '127.0.0.1' && c.remote_ip !== '0.0.0.0' ? `<button class="btn btn-sm btn-ghost" onclick="checkIPRep('${c.remote_ip}')">🌐 País</button> <button class="btn btn-sm btn-danger" onclick="blockIP('${c.remote_ip}')">Bloquear</button>` : ''}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('persTable').innerHTML = pers.map(p => `
+      <tr>
+        <td class="mono">${esc(p.location)}</td>
+        <td><b>${esc(p.name)}</b></td>
+        <td class="mono" style="word-break:break-all">${esc(p.value)}</td>
+        <td>${p.risky ? '<span class="pill sev-HIGH">Revisar</span>' : '<span class="pill sev-INFO">Normal</span>'}</td>
+      </tr>
+    `).join('');
+  } catch (e) {}
+}
+
+function renderProcesses() {
+  const q = (document.getElementById('procSearch').value || '').toLowerCase();
+  const filtered = cachedProcs.filter(p => !q || p.name.toLowerCase().includes(q) || String(p.pid).includes(q) || (p.exe_path||'').toLowerCase().includes(q)).slice(0, 80);
+  document.getElementById('procTable').innerHTML = filtered.map(p => `
+    <tr>
+      <td class="mono">${p.pid}</td>
+      <td><b>${esc(p.name)}</b></td>
+      <td><div style="font-size:12px;color:var(--muted)">${esc(p.username)}</div><div class="mono" style="color:#93c5fd;word-break:break-all">${esc(p.exe_path || 'Proceso protegido del sistema')}</div></td>
+      <td><span class="pill ${p.risk_score>=60?'sev-HIGH':p.risk_score>=35?'sev-MEDIUM':'sev-INFO'}">${p.risk_score}/100</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-sm btn-danger" onclick="killProc(${p.pid})">Matar</button>
+        <button class="btn btn-sm btn-ai" onclick="openAI('Proceso Windows: ${escJS(p.name)} (PID ${p.pid}), Ruta: ${escJS(p.exe_path)}, Score: ${p.risk_score}')">IA</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadDefenseData() {
+  const [q, cfg] = await Promise.all([api('/api/quarantine'), api('/api/config')]);
+  cachedConfig = cfg;
+  document.getElementById('quarantineTable').innerHTML = q.length === 0
+    ? '<tr><td colspan="4" style="color:var(--muted)">No hay archivos en cuarentena.</td></tr>'
+    : q.map(i => `
+      <tr>
+        <td>${new Date(i.timestamp).toLocaleString()}</td>
+        <td class="mono">${esc(i.original_path)}</td>
+        <td>${esc(i.reason)}</td>
+        <td><button class="btn btn-sm btn-ok" onclick="restoreQ('${i.id}')">Restaurar</button></td>
+      </tr>`).join('');
+
+  const ips = cfg.blocked_ips || [];
+  document.getElementById('blockedIPsList').innerHTML = ips.length === 0
+    ? '<div style="color:var(--muted);font-size:13px">Sin IPs bloqueadas manualmente.</div>'
+    : ips.map(ip => `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span class="mono">${esc(ip)}</span><button class="btn btn-sm btn-ghost" onclick="unblockIP('${ip}')">Desbloquear</button></div>`).join('');
+}
+
+async function loadConfig() {
+  const cfg = await api('/api/config');
+  document.getElementById('cfgProvider').value = cfg.ai_provider || 'heuristic';
+  document.getElementById('cfgGeminiKey').value = cfg.gemini_api_key || '';
+  document.getElementById('cfgGeminiModel').value = cfg.gemini_model || 'gemini-2.5-flash';
+  document.getElementById('cfgOllamaURL').value = cfg.ollama_url || 'http://localhost:11434';
+  document.getElementById('cfgOllamaModel').value = cfg.ollama_model || 'llama3.2';
+  document.getElementById('cfgToast').checked = !!cfg.windows_toast_enabled;
+}
+
+async function saveConfig() {
+  try {
+    await api('/api/config', {
+      method: 'POST',
+      body: JSON.stringify({
+        ai_provider: document.getElementById('cfgProvider').value,
+        gemini_api_key: document.getElementById('cfgGeminiKey').value,
+        gemini_model: document.getElementById('cfgGeminiModel').value,
+        ollama_url: document.getElementById('cfgOllamaURL').value,
+        ollama_model: document.getElementById('cfgOllamaModel').value,
+        windows_toast_enabled: document.getElementById('cfgToast').checked
+      })
+    });
+    notify('Configuración de IA guardada');
+    refreshAll();
+  } catch (e) { notify('Error: ' + e.message); }
+}
+
+async function triggerScan() {
+  await api('/api/network/scan', { method: 'POST' });
+  notify('Escaneo de red local iniciado...');
+  setTimeout(refreshAll, 1200);
+}
+
+function renderWiFi(wf) {
+  const nets = wf.networks || [];
+  document.getElementById('navWifiBadge').textContent = nets.length;
+  document.getElementById('navWifiBadge').className = 'badge' + (wf.arp_status === 'MITM_ALERT' ? ' danger' : '');
+
+  const permBanner = document.getElementById('wifiPermBanner');
+  if (wf.permission_error) {
+    permBanner.style.display = 'block';
+    document.getElementById('wifiPermText').textContent = wf.permission_error;
+  } else {
+    permBanner.style.display = 'none';
+  }
+
+  document.getElementById('wifiSSID').textContent = wf.connected_ssid || (wf.permission_error ? 'Requiere permiso' : 'Desconectado');
+  document.getElementById('wifiBSSID').textContent = wf.connected_bssid ? `BSSID: ${wf.connected_bssid}` : `Router: ${wf.gateway_ip || '—'} (${wf.gateway_mac || '—'})`;
+  document.getElementById('wifiSignal').textContent = wf.signal ? `${wf.signal}% (Ch ${wf.channel || '?'})` : '—';
+  document.getElementById('wifiAuth').textContent = `Seguridad: ${wf.auth || '—'}`;
+
+  const arpEl = document.getElementById('wifiARP');
+  arpEl.textContent = wf.arp_status === 'MITM_ALERT' ? '⚠️ ALERTA MITM' : '✅ SEGURO';
+  arpEl.style.color = wf.arp_status === 'MITM_ALERT' ? 'var(--red)' : 'var(--green)';
+  document.getElementById('wifiARPMsg').textContent = wf.arp_message || '';
+  document.getElementById('wifiDeauth').textContent = wf.deauth_count || 0;
+
+  const t = wf.last_scan && !wf.last_scan.startsWith('0001') ? new Date(wf.last_scan).toLocaleTimeString() : 'Pendiente';
+  document.getElementById('wifiScanState').textContent = wf.scanning ? 'Escaneando espectro WiFi...' : `Último escaneo: ${t}`;
+  document.getElementById('btnWiFiScan').disabled = !!wf.scanning;
+
+  const tb = document.getElementById('wifiTable');
+  if (nets.length === 0) {
+    tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted)">${wf.permission_error ? 'Activa el permiso de Ubicación de Windows o ejecuta Sentinella como Administrador para ver las redes WiFi cercanas.' : 'Sin redes WiFi detectadas aún.'}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = nets.map(n => {
+    const notes = (n.risk_notes || []).map(x => `<div style="color:${n.risk_level==='CRITICAL'?'#fca5a5':'#fcd34d'};font-size:11px;margin-top:3px">⚠️ ${esc(x)}</div>`).join('');
+    return `
+      <tr>
+        <td><b>${esc(n.ssid)}</b> ${n.connected ? '<span class="pill sev-INFO" style="margin-left:5px">Conectada</span>' : ''} ${n.is_evil_twin ? '<span class="pill sev-CRITICAL" style="margin-left:5px">EVIL TWIN</span>' : ''}</td>
+        <td><div class="mono">${esc(n.bssid)}</div><div style="font-size:12px;color:var(--accent)">${esc(n.vendor)}</div></td>
+        <td><b>${n.signal}%</b><div style="font-size:11px;color:var(--muted)">Canal ${esc(n.channel || '?')} • ${esc(n.radio_type || '')}</div></td>
+        <td><div>${esc(n.auth)}</div><div style="font-size:11px;color:var(--muted)">${esc(n.encryption)}</div></td>
+        <td><span class="pill sev-${n.risk_level}">${n.risk_level}</span>${notes}</td>
+        <td><button class="btn btn-sm btn-ai" onclick="openAI('Red WiFi cercana: SSID ${escJS(n.ssid)}, BSSID ${escJS(n.bssid)}, Fabricante: ${escJS(n.vendor)}, Señal: ${n.signal}%, Canal: ${escJS(n.channel)}, Seguridad: ${escJS(n.auth)}/${escJS(n.encryption)}, Alertas: ${escJS((n.risk_notes||[]).join('; '))}')">🧠 IA</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function triggerWiFiScan() {
+  await api('/api/wifi/scan', { method: 'POST' });
+  notify('Escaneo de redes WiFi iniciado...');
+  setTimeout(refreshAll, 1500);
+}
+
+async function openLocationSettings() {
+  await api('/api/wifi/open-location-settings', { method: 'POST' });
+  notify('Abriendo Configuración de Ubicación de Windows...');
+}
+
+async function loadShieldsData() {
+  try {
+    const sh = await api('/api/shields/status');
+    const cans = sh.ransomware || [];
+    const compromised = cans.some(c => c.status !== 'PROTECTED' && c.status !== 'OS_PROTECTED');
+    document.getElementById('shRansom').textContent = compromised ? '⚠️ ALERTA' : '✅ PROTEGIDO';
+    document.getElementById('shRansom').style.color = compromised ? 'var(--red)' : 'var(--green)';
+    document.getElementById('shRansomSub').textContent = `${cans.length} carpetas vigiladas`;
+    document.getElementById('canariesList').innerHTML = cans.map(c => {
+      const ok = c.status === 'PROTECTED' || c.status === 'OS_PROTECTED';
+      const label = c.status === 'OS_PROTECTED' ? 'Protegida por Windows/OneDrive' : c.status;
+      return `<span class="port-tag ${!ok?'port-risky':''}" title="${esc(c.path)}">${ok?'🟢':'🔴'} <b>${esc(c.folder)}</b> (${esc(label)})</span>`;
+    }).join('') || '<span style="color:var(--muted)">Sin carpetas configuradas</span>';
+
+    const priv = sh.privacy || {};
+    const cam = priv.camera_active_apps || [];
+    const mic = priv.mic_active_apps || [];
+    const activeCount = cam.length + mic.length;
+    document.getElementById('shPrivacy').textContent = activeCount > 0 ? `🔴 ${activeCount} EN USO` : '✅ EN REPOSO';
+    document.getElementById('shPrivacy').style.color = activeCount > 0 ? 'var(--yellow)' : 'var(--green)';
+    document.getElementById('shPrivacySub').textContent = `Portapapeles: ${priv.clipboard_changes || 0} cambios`;
+    document.getElementById('privacyDetails').innerHTML = `
+      <div>📷 <b>Cámara activa en:</b> ${cam.length ? cam.map(esc).join(', ') : '<span style="color:var(--green)">Ninguna app</span>'}</div>
+      <div>🎙️ <b>Micrófono activo en:</b> ${mic.length ? mic.map(esc).join(', ') : '<span style="color:var(--green)">Ninguna app</span>'}</div>
+      <div>📋 <b>Cambios de portapapeles vigilados:</b> ${priv.clipboard_changes || 0}</div>
+    `;
+
+    const usbs = sh.usb || [];
+    document.getElementById('shUSB').textContent = `${usbs.length} USB`;
+    document.getElementById('usbList').innerHTML = usbs.length === 0
+      ? 'Sin unidades USB extraíbles conectadas.'
+      : usbs.map(u => `<div style="margin-bottom:6px">🔌 <b>${esc(u.letter)}</b> — ${u.safe ? '<span style="color:var(--green)">Limpia</span>' : '<span style="color:var(--red)">Archivos sospechosos: '+esc((u.suspicious_files||[]).join(', '))+'</span>'}</div>`).join('');
+
+    const integ = sh.integrity || {};
+    document.getElementById('shDefender').textContent = integ.defender_active ? '✅ ACTIVO' : '⚠️ REVISAR';
+    document.getElementById('shDefender').style.color = integ.defender_active ? 'var(--green)' : 'var(--yellow)';
+    document.getElementById('shDefenderSub').textContent = integ.defender_note || '';
+    document.getElementById('chkAutoStart').checked = !!integ.auto_start;
+
+    const hosts = integ.hosts_entries || [];
+    document.getElementById('hostsList').innerHTML = hosts.length === 0
+      ? '<span style="color:var(--green)">✅ Archivo hosts limpio (sin redirecciones personalizadas).</span>'
+      : '<b>Entradas en archivo hosts:</b><br>' + hosts.map(h => `<div class="mono" style="margin-top:3px;color:${h.risky?'#fca5a5':'var(--muted)'}">${esc(h.ip)} → ${esc(h.domain)} ${h.risky?'⚠️ '+esc(h.reason):''}</div>`).join('');
+
+    const tasks = integ.suspicious_tasks || [];
+    document.getElementById('tasksTable').innerHTML = tasks.length === 0
+      ? '<tr><td colspan="3" style="color:var(--muted)">Sin tareas externas activas.</td></tr>'
+      : tasks.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="mono" style="word-break:break-all">${esc(t.action)}</td><td>${t.risky?'<span class="pill sev-HIGH">Revisar</span>':'<span class="pill sev-INFO">Normal</span>'}</td></tr>`).join('');
+  } catch (e) {}
+}
+
+async function resetCanaries() {
+  await api('/api/shields/reset-canaries', { method: 'POST' });
+  notify('Archivos trampa Anti-Ransomware restaurados');
+  loadShieldsData();
+}
+
+async function runIntegrityAudit() {
+  notify('Ejecutando auditoría de integridad...');
+  await api('/api/shields/audit', { method: 'POST' });
+  loadShieldsData();
+  notify('Auditoría completada');
+}
+
+async function toggleAutoStart(enabled) {
+  try {
+    await api('/api/shields/autostart', { method: 'POST', body: JSON.stringify({ enabled }) });
+    notify(enabled ? 'Inicio automático con Windows activado' : 'Inicio automático desactivado');
+  } catch (e) { notify('Error: ' + e.message); }
+}
+
+async function checkIPRep(ip) {
+  document.getElementById('aiModal').style.display = 'grid';
+  document.getElementById('aiModalEngine').textContent = 'GeoIP y Reputación de Red';
+  document.getElementById('aiModalBody').textContent = 'Consultando ubicación y reputación de ' + ip + '...';
+  try {
+    const r = await api('/api/ip/reputation?ip=' + encodeURIComponent(ip));
+    document.getElementById('aiModalBody').textContent =
+      `IP: ${r.ip}\nPaís: ${r.country}\nProveedor (ISP): ${r.isp || 'N/A'}\nOrganización: ${r.org || 'N/A'}\nProxy/VPN: ${r.proxy ? 'Sí ⚠️' : 'No'}\nServidor/Hosting: ${r.hosting ? 'Sí' : 'No'}\nNivel de Riesgo: ${r.risk}\nNota: ${r.note || ''}`;
+  } catch (e) {
+    document.getElementById('aiModalBody').textContent = 'Error: ' + e.message;
+  }
+}
+
+async function saveDevice(mac, trusted) {
+  const input = document.getElementById('owner-' + mac.replace(/:/g, ''));
+  await api('/api/network/device', {
+    method: 'POST',
+    body: JSON.stringify({ mac, owner_label: input ? input.value : '', trusted })
+  });
+  notify('Dispositivo actualizado');
+  refreshAll();
+}
+
+async function killProc(pid, alertId) {
+  try {
+    await api('/api/actions/kill', { method: 'POST', body: JSON.stringify({ pid }) });
+    notify(`Proceso ${pid} terminado`);
+    if (alertId) await resolveAlert(alertId, 'Proceso terminado');
+    refreshAll();
+  } catch (e) { notify(e.message); }
+}
+
+async function blockIP(ip, alertId) {
+  try {
+    await api('/api/actions/block-ip', { method: 'POST', body: JSON.stringify({ ip }) });
+    notify(`IP ${ip} bloqueada en Firewall`);
+    if (alertId) await resolveAlert(alertId, 'IP bloqueada');
+    refreshAll();
+  } catch (e) { notify(e.message); }
+}
+
+async function blockManualIP() {
+  const ip = document.getElementById('manualBlockIP').value.trim();
+  if (!ip) return;
+  await blockIP(ip);
+  document.getElementById('manualBlockIP').value = '';
+  loadDefenseData();
+}
+
+async function unblockIP(ip) {
+  await api('/api/actions/unblock-ip', { method: 'POST', body: JSON.stringify({ ip }) });
+  notify(`IP ${ip} desbloqueada`);
+  loadDefenseData();
+}
+
+async function quarantineFile(path, reason, alertId) {
+  try {
+    await api('/api/actions/quarantine', { method: 'POST', body: JSON.stringify({ path, reason }) });
+    notify('Archivo aislado en cuarentena');
+    if (alertId) await resolveAlert(alertId, 'En cuarentena');
+    refreshAll();
+  } catch (e) { notify(e.message); }
+}
+
+async function restoreQ(id) {
+  try {
+    await api('/api/actions/restore', { method: 'POST', body: JSON.stringify({ id }) });
+    notify('Archivo restaurado');
+    loadDefenseData();
+  } catch (e) { notify(e.message); }
+}
+
+async function trustProc(target, alertId) {
+  await api('/api/actions/trust', { method: 'POST', body: JSON.stringify({ target }) });
+  if (alertId) await resolveAlert(alertId, 'Marcado como confiable');
+  notify(`${target} añadido a lista confiable`);
+  refreshAll();
+}
+
+async function resolveAlert(id, action) {
+  await api('/api/alerts/resolve', { method: 'POST', body: JSON.stringify({ id, action }) });
+  refreshAll();
+}
+
+async function analyzeAlert(id) {
+  notify('Consultando a Sentinella AI...');
+  try {
+    await api('/api/alerts/analyze', { method: 'POST', body: JSON.stringify({ id }) });
+    refreshAll();
+  } catch (e) { notify(e.message); }
+}
+
+async function analyzeDevice(ip, mac, vendor, type, ports) {
+  openAI(`Dispositivo en red local: IP ${ip}, MAC ${mac}, Fabricante: ${vendor}, Tipo: ${type}, Puertos abiertos: ${ports || 'Ninguno'}. Evalúa si representa algún riesgo de seguridad en una red doméstica.`);
+}
+
+async function openAI(context) {
+  document.getElementById('aiModal').style.display = 'grid';
+  document.getElementById('aiModalEngine').textContent = 'Analizando...';
+  document.getElementById('aiModalBody').textContent = 'Consultando motor de inteligencia...';
+  try {
+    const res = await api('/api/ai/analyze', { method: 'POST', body: JSON.stringify({ context }) });
+    document.getElementById('aiModalEngine').textContent = 'Motor: ' + res.engine;
+    document.getElementById('aiModalBody').textContent = res.analysis;
+  } catch (e) {
+    document.getElementById('aiModalBody').textContent = 'Error: ' + e.message;
+  }
+}
+
+async function runCustomAI() {
+  const ctx = document.getElementById('aiCustomInput').value.trim();
+  if (!ctx) return;
+  const box = document.getElementById('aiCustomResult');
+  box.style.display = 'block';
+  box.textContent = 'Analizando...';
+  try {
+    const res = await api('/api/ai/analyze', { method: 'POST', body: JSON.stringify({ context: ctx }) });
+    box.textContent = `[${res.engine}]\n\n${res.analysis}`;
+  } catch (e) { box.textContent = 'Error: ' + e.message; }
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function escJS(s) {
+  return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+refreshAll();
+setInterval(refreshAll, 3000);
+</script>
+</body>
+</html>
